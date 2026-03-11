@@ -1,36 +1,102 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Supermarket Monitor
 
-## Getting Started
+Australian supermarket price monitoring system for **Coles** and **Woolworths**. Tracks promotions, detects price drops, and sends email notifications.
 
-First, run the development server:
+## Features
+
+- Monitor prices for specified products across Coles & Woolworths
+- Automatic API endpoint discovery via Playwright with fetch fallback
+- Dark-themed dashboard with deal summaries
+- Product management (add/edit/delete/toggle monitoring)
+- Price history charts (Recharts)
+- Weekly email notifications (Wednesday 8am Sydney time)
+- Manual trigger with real-time progress
+
+## Tech Stack
+
+Next.js 14, TypeScript, SQLite (better-sqlite3), Drizzle ORM, Playwright, node-cron, nodemailer, shadcn/ui, Tailwind CSS, Recharts
+
+## Quick Start
 
 ```bash
+# Install dependencies
+npm install
+
+# Install Playwright browser
+npx playwright install chromium
+
+# Initialize database & seed products
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+
+# Start dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Description |
+|---|---|
+| `npm run dev` | Start development server |
+| `npm run build` | Production build |
+| `npm run db:generate` | Generate Drizzle migrations |
+| `npm run db:migrate` | Run database migrations |
+| `npm run db:seed` | Seed initial products |
+| `npm run monitor:run` | Run monitor + send email |
+| `npm run monitor:dry-run` | Run monitor (no email) |
 
-## Learn More
+## Environment Variables
 
-To learn more about Next.js, take a look at the following resources:
+Copy `.env.example` to `.env.local` and configure:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+EMAIL_SENDER=your_gmail@gmail.com
+EMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx
+EMAIL_RECIPIENTS=recipient@gmail.com
+DATABASE_URL=./data/monitor.db
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Gmail App Password: Settings > Security > 2-Step Verification > App passwords
 
-## Deploy on Vercel
+## Railway Deployment
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Push to GitHub
+2. New Project > Deploy from GitHub repo
+3. Add environment variables (set `DATABASE_URL=/app/data/monitor.db`)
+4. Mount persistent volume at `/app/data`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Playwright on Railway
+
+Create `nixpacks.toml`:
+
+```toml
+[phases.setup]
+aptPkgs = [
+  "libnss3", "libatk1.0-0", "libatk-bridge2.0-0",
+  "libcups2", "libdrm2", "libxkbcommon0", "libxcomposite1",
+  "libxdamage1", "libxrandr2", "libgbm1", "libpango-1.0-0",
+  "libcairo2", "libasound2", "libatspi2.0-0"
+]
+
+[phases.install]
+cmds = ["npm install", "npx playwright install chromium"]
+```
+
+## Project Structure
+
+```
+src/
+  app/              # Next.js pages & API routes
+  lib/
+    db/             # Drizzle schema & connection
+    scrapers/       # Coles & Woolworths scrapers
+    monitor.ts      # Main monitoring logic
+    notifier.ts     # Email notifications
+    scheduler.ts    # Cron job (Wed 8am Sydney)
+  types/            # TypeScript interfaces
+data/               # SQLite database
+scripts/            # CLI scripts (migrate, seed, monitor)
+```
