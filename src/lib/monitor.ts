@@ -95,6 +95,9 @@ export async function runMonitor(callbacks?: MonitorCallbacks): Promise<ProductR
     }
   }
 
+  // Close Coles browser session after all searches
+  await colesScraper.cleanup()
+
   logger.info({ totalResults: allResults.length }, 'Monitor run complete')
   return allResults
 }
